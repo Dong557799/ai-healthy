@@ -10,8 +10,8 @@ import Navbar from '@/components/Navbar.vue'
         <el-header>
             <Navbar />
         </el-header>
-        <el-main>
-            <router-view />
+        <el-main class="main-container">
+            <router-view class="content-container" />
         </el-main>
     </el-container>
     </el-container>
@@ -20,8 +20,16 @@ import Navbar from '@/components/Navbar.vue'
 <style lang="scss" scoped >
 .backend-layout {
     height:100vh;
+    .el-header{
+        height:74px !important;
+    }
     .main-container {
         height:100%;
+        .content-container{
+            padding:20px;
+            background-color:#fff;
+            min-height:calc(100% - 74px);
+        }
     }
 
 }
