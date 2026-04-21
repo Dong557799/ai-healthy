@@ -1,14 +1,10 @@
 <script setup>
 import {useRouter} from 'vue-router'
+import {useAdminStore} from '@/stores/admin'
+import {computed} from 'vue'
 const router=useRouter()
 const iconUrl=new URL('@/assets/images/豆包.png',import.meta.url).href
-console.log(router,'router')
-// const handleOpen=()=>{
-
-// }
-// const handleClose=()=>{
-
-// }
+const isCollapse=computed(()=>useAdminStore().isCollapse)
 const selectMenu=(key)=>{
     const res=router.options.routes[0]
     router.push(`${res.path}/${key.index}`)
@@ -16,15 +12,14 @@ const selectMenu=(key)=>{
 </script>
 <template>
     <el-aside width="264px">
-        <el-menu
+        <el-menu :collapse="isCollapse"
+        :collapse-transition="false"
         default-active="2"
-        @open="handleOpen"
-        @close="handleClose"
         class="menu-style"
       >
         <div class="brand">
             <el-image style="width: 50px; height:50px; margin-right:10px;" :src="iconUrl" alt="logo" />
-            <div class="info-card">
+            <div v-show="!isCollapse" class="info-card">
                 <h1 class="brand-title">心理健康AI助手</h1>
                 <p class="brand-subtitle">管理后台</p>
 

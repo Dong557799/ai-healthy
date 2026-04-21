@@ -1,15 +1,21 @@
 <script setup>
+import {useAdminStore} from '@/stores/admin'
+
+const adminStore=useAdminStore()
 
 const handleCommand=(command)=>{
     if(command==='logout'){
 
     }
 }
+const handleCollapse=()=>{
+    adminStore.toggleCollapse()
+}
 </script>
 <template>
     <div class="navbar">
         <div class="flex-box">
-            <el-button>
+            <el-button @click="handleCollapse">
                 <el-icon><Expand /></el-icon>
             </el-button>
             <p class="page-title">
