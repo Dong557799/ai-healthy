@@ -40,8 +40,11 @@ const handleSearch = async (formData) => {
     }
     const {records,total}=await articlePage(params)
     tableData.value=records
-
-
+    pagination.total=total
+}
+const handleChange=(page)=>{
+    pagination.currentPage=page
+    handleSearch()
 }
 const categoryMap = reactive({})
 const categories = ref([])
@@ -101,5 +104,12 @@ onMounted(async () => {
             </el-table-column>
 
         </el-table>
+        <el-pagination
+        style="margin-top:25px"
+        layout="prev,pager,next"
+        :page-size="pagination.size"
+        :total="pagination.total">
+        @change="handleChange"
+        </el-pagination>
     </div>
 </template>
