@@ -1,5 +1,6 @@
 <script setup>
 import {ref,reactive} from 'vue'
+import { login } from '@/api/admin'
 const ruleFormRef=ref()
 const formData=reactive({
     username:'',
@@ -14,13 +15,22 @@ const rules=reactive({
     ]
 })
 //登录
-const submitForm=async(r)=>{
-    if(!r){
+const submitForm=async(formEl)=>{
+    if(!formEl){
+        console.error('表单元素不存在')
         return
     }
-    await r.validate((valid,fields)=>{
+    await formEl.validate((valid,fields)=>{
         if(valid){
-            console.log(fields)
+            console.log(formData,'formData')
+            login(formData).then(data=>{
+                if(!data.token){
+                    return console.error('登录失败')
+                }
+                //登陆成功
+                localStorage.setItem('token',data.token)
+                localStorage.setItem('userInfo',JSON.stringify(data.userInfo))
+            })
         }
     })
 }
@@ -54,7 +64,7 @@ const submitForm=async(r)=>{
                 <el-form-item label="密码" prop="password">
                     <el-input v-model="formData.password" size="large" placeholder="请输入密码" type="password" show-password />
                 </el-form-item>
-                <el-button class="btn" size="large" type="primary" @click="submitForm(ruleFormRef.value)">
+                <el-button class="btn" size="large" type="primary" @click="submitForm(ruleFormRef)">
                     登录
                 </el-button>
                 
