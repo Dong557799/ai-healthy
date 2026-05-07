@@ -4,6 +4,8 @@ import TableSearch from "@/components/TableSearch.vue"
 import { categoryTree, articlePage } from "@/api/admin"
 import { onMounted, ref, reactive } from 'vue'
 
+import ArticleDialog from "@/components/ArticleDialog.vue"
+
 const formItem = [
     { comp: 'input', prop: 'title', label: '文章标题', placeholder: '请输入文章标题' },
     { comp: 'select', prop: 'categoryId', label: '分类', placeholder: '请选择分类' },
@@ -49,7 +51,8 @@ const handleChange=(page)=>{
 const categoryMap = reactive({})
 const categories = ref([])
 
-
+//新增编辑
+const dialogVisible = ref(false)
 
 onMounted(async () => {
     const data = await categoryTree()
@@ -69,8 +72,7 @@ onMounted(async () => {
     <div>
         <PageHead title="知识文章">
             <template #buttons>
-                <el-button type="warning">新增</el-button>
-                <el-button type="warning">编辑</el-button>
+                <el-button type="warning" @click="dialogVisible=true">新增</el-button>
             </template>
         </PageHead>
         <TableSearch :formItem="formItem" @search="handleSearch"></TableSearch>
@@ -111,5 +113,6 @@ onMounted(async () => {
         :total="pagination.total">
         @change="handleChange"
         </el-pagination>
+        <ArticleDialog v-model:modelValue="dialogVisible"></ArticleDialog>
     </div>
 </template>
