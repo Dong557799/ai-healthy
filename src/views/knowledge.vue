@@ -63,6 +63,7 @@ onMounted(async () => {
             value: item.id
         }
     })
+    console.log(categories.value)
     formItem[1].options = categories.value
     //获取列表
     handleSearch({})
@@ -113,6 +114,6 @@ onMounted(async () => {
         :total="pagination.total">
         @change="handleChange"
         </el-pagination>
-        <ArticleDialog v-model:modelValue="dialogVisible"></ArticleDialog>
+        <ArticleDialog v-model:modelValue="dialogVisible" :categories="categories"></ArticleDialog>
     </div>
 </template>
