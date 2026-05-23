@@ -68,6 +68,9 @@ onMounted(async () => {
     //获取列表
     handleSearch({})
 })
+const handleSuccess=()=>{
+
+}
 </script>
 <template>
     <div>
@@ -96,7 +99,7 @@ onMounted(async () => {
             </el-table-column>
             <el-table-column prop="authorName" width="150" label="作者"></el-table-column>
             <el-table-column prop="readCount" width="150" label="阅读量"></el-table-column>
-            <el-table-column prop="publishedAt" width="150" label="发布时间"></el-table-column>
+            <el-table-column prop="updatedAt" width="150" label="发布时间"></el-table-column>
             <el-table-column label="操作" width="240" fixed="right">
                 <template #default="scope">
                     <el-button text type="primary">编辑</el-button>
@@ -114,6 +117,6 @@ onMounted(async () => {
         :total="pagination.total">
         @change="handleChange"
         </el-pagination>
-        <ArticleDialog v-model:modelValue="dialogVisible" :categories="categories"></ArticleDialog>
+        <ArticleDialog v-model:modelValue="dialogVisible" :categories="categories" @success="handleSuccess"></ArticleDialog>
     </div>
 </template>

@@ -1,7 +1,11 @@
 <script setup>
+import { ref,reactive,computed,nextTick } from 'vue'
 import { defineProps } from 'vue'
-import { computed, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { uploadFile} from '@/api/admin'
+import { fileBaseUrl } from '@/config/indexjs'
+import RichTextEditor from '@/components/RichTextEditor.vue'
+import { createArticle } from '@/api/admin'
 const handleClose=()=>{
 
 }
@@ -23,7 +27,7 @@ const dialogVisible=computed({
         emit('update:modelValue',val)
     }
 })
-const emit=defineEmits(['update:modelValue'])
+const emit=defineEmits(['update:modelValue','success'])
 //表单数据
 const formData=reactive({
     "title": "",
@@ -61,11 +65,61 @@ const beforeUpload=(file)=>{
     return true
 }
 //上传请求
-const handleUploadRequest=()=>{
-
-}
 //上传封面
 const imgUrl=ref('')
+const handleUploadRequest=async({file})=>{
+    const businessId=crypto.randomUUID()
+    const fileRes=await uploadFile(file,{
+        businessId:businessId
+    })
+    console.log(fileRes)
+    //拼接图片
+    imgUrl.value=fileBaseUrl+fileRes.filePath
+    formData.coverImage=fileRes.filePath
+}
+//移除封面按钮
+const handleRemove=()=>{
+    imgUrl.value=''
+    formData.coverImage=''
+}
+//富文本编辑器
+const handleCountChange=(data)=>{
+    console.log(data,'富文本内容')
+    formData.content=data.html
+
+}
+const editorInstance=ref(null)
+const handleEditorCreated=(editor)=>{
+    editorInstance.value=editor
+    if(formData.content && editor){
+        editor.setHTML(formData.content)
+    }
+}
+
+const btnPreview=ref(false)
+
+//提交
+const formRef=ref()
+const loading=ref(false)
+const handleSubmit=()=>{
+    formRef.value.validate((valid,fields)=>{
+        if(valid){
+            loading.value=true
+        }
+        console.log(formData,'FormData')
+        const submitData={
+            ...formData,
+            tags:formData.tagArray.join(',')
+        }
+        delete submitData.tagArray
+        createArticle(submitData).then(res=>{
+            loading.value=false
+            emit('success')
+        })
+
+
+    })
+}
 </script>
 
 <template>
@@ -75,7 +129,7 @@ const imgUrl=ref('')
     width="50%"
     @close="handleClose"
     >
-        <el-form :model="formData" :rules="rules" label-position="top">
+        <el-form :model="formData" :rules="rules" label-width="120px" ref="formRef">
             <el-form-item label="文章标题" prop="title">
                 <el-input v-model="formData.title" size="large" placeholder="请输入文章标题" maxlength="200" show-word-limit clearable />
             </el-form-item>
@@ -100,16 +154,39 @@ const imgUrl=ref('')
                         :before-upload="beforeUpload"
                         :http-request="handleUploadRequest"
                         accept="image/*"
+                        :show-file-list="false"
                         >
                         <div v-if="!imgUrl" class="cover-placeholder">
                             <p>点击上传封面</p>
                         </div>
                         <img v-else :src="imgUrl" alt="封面" class="cover-image" />
                     </el-upload>
+                    <div v-if="imgUrl" class="cover-remove">
+                        <el-button type="danger" @click="handleRemove">删除</el-button>
+                    </div>
                 </div>
                 
             </el-form-item>
+            <el-form-item label="文章内容" prop="content">
+                <RichTextEditor 
+                v-model="formData.content" 
+                placeholder="请输入文章内容,最多5000个字符" 
+                :maxCharCount="5000"
+                :change="handleCountChange"
+                @created="handleEditorCreated"
+                min-height="400px"
+                />
+            </el-form-item>
         </el-form>
+        <div v-if="btnPreview">
+            <h3>文章内容预览</h3>
+            <div v-html="formData.content"></div>
+        </div>
+        <template #footer>
+            <el-button type="warning" @click="btnPreview=!btnPreview">{{ btnPreview?'关闭预览':'预览' }}</el-button>
+            <el-button type="warning" @click="handleClose">取消</el-button>
+            <el-button type="warning" @click="handleSubmit()" :loading="loading">创建文章</el-button>
+        </template>
     </el-dialog>
 </template>
 <style lang="scss" scoped>
@@ -123,4 +200,10 @@ const imgUrl=ref('')
     color:#8b949e;
     background:#f6f8fa;
 }
+.cover-image{
+    width:200px;
+    height:120px;
+    object-fit: cover;
+}
+
 </style>
