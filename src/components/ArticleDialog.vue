@@ -1,14 +1,12 @@
 <script setup>
-import { ref,reactive,computed,nextTick } from 'vue'
+import { ref,reactive,computed,nextTick,watch } from 'vue'
 import { defineProps } from 'vue'
 import { ElMessage } from 'element-plus'
 import { uploadFile} from '@/api/admin'
 import { fileBaseUrl } from '@/config/indexjs'
 import RichTextEditor from '@/components/RichTextEditor.vue'
 import { createArticle } from '@/api/admin'
-const handleClose=()=>{
 
-}
 const props=defineProps({
     modelValue: {
         type: Boolean,
@@ -17,6 +15,10 @@ const props=defineProps({
     categories: {
         type: Array,
         default: () => []
+    },
+    article:{
+        type:Object,
+        default:null
     }
 })
 const dialogVisible=computed({
@@ -27,6 +29,34 @@ const dialogVisible=computed({
         emit('update:modelValue',val)
     }
 })
+//判断属于新增还是编辑
+const isEdit=computed(()=>!!props.article?.id)
+
+//监听编辑数据
+watch(()=>props.article,(newVal) => {
+    if(newVal){
+        nextTick(()=>{
+            Object.assign(formData,newVal)
+            //使用现有ID
+            businessId.value=newVal.id
+            //封面URL
+            imgUrl.value=fileBaseUrl+newVal.coverImage
+        })
+        
+    }
+})
+const handleClose=()=>{
+    //重置表单
+    formRef.value.resetFields()
+    //重置ID
+    businessId.value=null
+    //重置标签
+    formData.tagArray=[]
+    //图片和数据重置
+    handleRemove()
+    
+    emit('update:modelValue',false)
+}
 const emit=defineEmits(['update:modelValue','success'])
 //表单数据
 const formData=reactive({
@@ -67,10 +97,12 @@ const beforeUpload=(file)=>{
 //上传请求
 //上传封面
 const imgUrl=ref('')
+const businessId=ref(null)
+
 const handleUploadRequest=async({file})=>{
-    const businessId=crypto.randomUUID()
+    businessId.value=crypto.randomUUID()
     const fileRes=await uploadFile(file,{
-        businessId:businessId
+        businessId:businessId.value
     })
     console.log(fileRes)
     //拼接图片
@@ -92,7 +124,9 @@ const editorInstance=ref(null)
 const handleEditorCreated=(editor)=>{
     editorInstance.value=editor
     if(formData.content && editor){
-        editor.setHTML(formData.content)
+        nextTick(()=>{
+            editor.setHTML(formData.content)
+        })
     }
 }
 
@@ -124,7 +158,7 @@ const handleSubmit=()=>{
 
 <template>
     <el-dialog
-    title="文章详情"
+    :title="isEdit?'编辑文章': '新增文章'"
     v-model="dialogVisible"
     width="50%"
     @close="handleClose"
@@ -185,7 +219,7 @@ const handleSubmit=()=>{
         <template #footer>
             <el-button type="warning" @click="btnPreview=!btnPreview">{{ btnPreview?'关闭预览':'预览' }}</el-button>
             <el-button type="warning" @click="handleClose">取消</el-button>
-            <el-button type="warning" @click="handleSubmit()" :loading="loading">创建文章</el-button>
+            <el-button type="warning" @click="handleSubmit()" :loading="loading">{{ isEdit?'更新文章': '创建文章' }}</el-button>
         </template>
     </el-dialog>
 </template>

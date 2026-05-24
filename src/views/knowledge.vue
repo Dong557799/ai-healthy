@@ -5,6 +5,7 @@ import { categoryTree, articlePage } from "@/api/admin"
 import { onMounted, ref, reactive } from 'vue'
 
 import ArticleDialog from "@/components/ArticleDialog.vue"
+import { getArticleDetail } from "@/api/admin"
 
 const formItem = [
     { comp: 'input', prop: 'title', label: '文章标题', placeholder: '请输入文章标题' },
@@ -53,6 +54,7 @@ const categories = ref([])
 
 //新增编辑
 const dialogVisible = ref(false)
+const currentArticle=ref(null)
 
 onMounted(async () => {
     const data = await categoryTree()
@@ -69,14 +71,26 @@ onMounted(async () => {
     handleSearch({})
 })
 const handleSuccess=()=>{
-
+}
+const handleEdit=(row)=>{
+    if(!row.id){
+        //新增
+        currentArticle.value={}
+        dialogVisible.value=true
+    }else{
+    getArticleDetail(row.id).then(res=>{
+        console.log(res,'编辑详情')
+        currentArticle.value=res
+        dialogVisible.value=true
+    })
+}
 }
 </script>
 <template>
     <div>
         <PageHead title="知识文章">
             <template #buttons>
-                <el-button type="warning" @click="dialogVisible=true">新增</el-button>
+                <el-button @click="handleEdit({})" type="warning">新增</el-button>
             </template>
         </PageHead>
         <TableSearch :formItem="formItem" @search="handleSearch"></TableSearch>
@@ -102,7 +116,7 @@ const handleSuccess=()=>{
             <el-table-column prop="updatedAt" width="150" label="发布时间"></el-table-column>
             <el-table-column label="操作" width="240" fixed="right">
                 <template #default="scope">
-                    <el-button text type="primary">编辑</el-button>
+                    <el-button @click="handleEdit(scope.row)" text type="primary">编辑</el-button>
                     <el-button v-if="scope.row.status===0||scope.row.status===2" text type="success">发布</el-button>
                     <el-button v-else text type="warning">下线</el-button>
                     <el-button text type="danger">删除</el-button>
@@ -114,9 +128,11 @@ const handleSuccess=()=>{
         style="margin-top:25px"
         layout="prev,pager,next"
         :page-size="pagination.size"
-        :total="pagination.total">
+        :total="pagination.total"
         @change="handleChange"
+        >
+        
         </el-pagination>
-        <ArticleDialog v-model:modelValue="dialogVisible" :categories="categories" @success="handleSuccess"></ArticleDialog>
+        <ArticleDialog v-model:modelValue="dialogVisible" :article="currentArticle" :categories="categories" @success="handleSuccess"></ArticleDialog>
     </div>
 </template>
