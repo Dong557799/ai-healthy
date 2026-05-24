@@ -71,6 +71,9 @@ onMounted(async () => {
     handleSearch({})
 })
 const handleSuccess=()=>{
+    //先关弹窗然后刷新列表
+    dialogVisible.value=false
+    handleSearch({})
 }
 const handleEdit=(row)=>{
     if(!row.id){

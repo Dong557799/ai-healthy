@@ -5,7 +5,7 @@ import { ElMessage } from 'element-plus'
 import { uploadFile} from '@/api/admin'
 import { fileBaseUrl } from '@/config/indexjs'
 import RichTextEditor from '@/components/RichTextEditor.vue'
-import { createArticle } from '@/api/admin'
+import { createArticle,updateArticle } from '@/api/admin'
 
 const props=defineProps({
     modelValue: {
@@ -146,10 +146,20 @@ const handleSubmit=()=>{
             tags:formData.tagArray.join(',')
         }
         delete submitData.tagArray
-        createArticle(submitData).then(res=>{
+
+        if(!isEdit.value){
+            submitData.id=bussinessId.value
+            createArticle(submitData).then(res=>{
             loading.value=false
             emit('success')
         })
+        }else{
+            updateArticle(props.article.id,submitData).then(res=>{
+                loading.value=false
+                emit('success')
+            })
+        }
+        
 
 
     })
