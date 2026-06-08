@@ -7,6 +7,8 @@ import { fileBaseUrl } from '@/config/indexjs'
 import RichTextEditor from '@/components/RichTextEditor.vue'
 import { createArticle,updateArticle } from '@/api/admin'
 
+const imgUrl=ref('')
+const businessId=ref(null)
 const props=defineProps({
     modelValue: {
         type: Boolean,
@@ -21,6 +23,7 @@ const props=defineProps({
         default:null
     }
 })
+const emit=defineEmits(['update:modelValue','success'])
 const dialogVisible=computed({
     get(){
         return props.modelValue
@@ -40,7 +43,12 @@ watch(()=>props.article,(newVal) => {
             //使用现有ID
             businessId.value=newVal.id
             //封面URL
-            imgUrl.value=fileBaseUrl+newVal.coverImage
+            //出错创建文章时显示碎图因为没有imgUrl而需要赋值为空字符串
+            if(newVal.coverImage){
+                imgUrl.value=fileBaseUrl + newVal.coverImage
+            }else{
+                imgUrl.value=''
+            }
         })
         
     }
@@ -57,13 +65,13 @@ const handleClose=()=>{
     
     emit('update:modelValue',false)
 }
-const emit=defineEmits(['update:modelValue','success'])
+
 //表单数据
 const formData=reactive({
     "title": "",
     "content": "",
     "coverImage": "",
-    "categoryId": 1,
+    "categoryId": "",
     "summary": "",
     "tags": "",
     "id": ""
@@ -75,6 +83,10 @@ const rules=reactive({
     ],
     categoryId: [
         { required: true, message: '请选择文章分类', trigger: 'change' }
+    ],
+    content: [
+        { required: true, message: '请输入文章内容', trigger: 'blur' },
+        {max:5000,message:'文章内容最多5000个字符',trigger:'blur'}
     ],
   
 
@@ -96,8 +108,7 @@ const beforeUpload=(file)=>{
 }
 //上传请求
 //上传封面
-const imgUrl=ref('')
-const businessId=ref(null)
+
 
 const handleUploadRequest=async({file})=>{
     businessId.value=crypto.randomUUID()
@@ -148,7 +159,7 @@ const handleSubmit=()=>{
         delete submitData.tagArray
 
         if(!isEdit.value){
-            submitData.id=bussinessId.value
+            submitData.id=businessId.value
             createArticle(submitData).then(res=>{
             loading.value=false
             emit('success')

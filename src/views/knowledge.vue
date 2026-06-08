@@ -6,7 +6,8 @@ import { onMounted, ref, reactive } from 'vue'
 
 import ArticleDialog from "@/components/ArticleDialog.vue"
 import { getArticleDetail } from "@/api/admin"
-
+import { ElMessageBox,ElMessage } from 'element-plus'
+import { changeArticleStatus ,deleteArticle} from "@/api/admin"
 const formItem = [
     { comp: 'input', prop: 'title', label: '文章标题', placeholder: '请输入文章标题' },
     { comp: 'select', prop: 'categoryId', label: '分类', placeholder: '请选择分类' },
@@ -88,6 +89,58 @@ const handleEdit=(row)=>{
     })
 }
 }
+const handlePublish=(row)=>{
+    ElMessageBox.confirm(
+        `确认发布文章${row.title}吗`,
+        '确认',
+        {
+            confirmButtonText:'确定发布',
+            cancelButtonText:'取消',
+            type:'info'//确认按钮类型
+
+        }
+    ).then(()=>{
+        changeArticleStatus(row.id,{status:1}).then(res=>{
+            ElMessage.success('发布成功')
+            handleSearch()
+        })
+    })
+}
+const handleUnpublish=(row)=>{
+    ElMessageBox.confirm(
+        `确认下线文章${row.title}吗`,
+        '确认',
+        {
+            confirmButtonText:'确定下线',
+            cancelButtonText:'取消',
+            type:'warning'//确认按钮类型
+
+        }
+    ).then(()=>{
+        changeArticleStatus(row.id,{status:2}).then(res=>{
+            ElMessage.success('下线成功')
+            handleSearch()
+        })
+    })
+}
+
+const handleDelete=(row)=>{
+    ElMessageBox.confirm(
+        `确认删除文章${row.title}吗`,
+        '确认',
+        {
+            confirmButtonText:'确定删除',
+            cancelButtonText:'取消',
+            type:'danger'//确认按钮类型
+
+        }
+    ).then(()=>{
+        deleteArticle(row.id).then(res=>{
+            ElMessage.success('删除成功')
+            handleSearch()
+        })
+    })
+}
 </script>
 <template>
     <div>
@@ -120,9 +173,9 @@ const handleEdit=(row)=>{
             <el-table-column label="操作" width="240" fixed="right">
                 <template #default="scope">
                     <el-button @click="handleEdit(scope.row)" text type="primary">编辑</el-button>
-                    <el-button v-if="scope.row.status===0||scope.row.status===2" text type="success">发布</el-button>
-                    <el-button v-else text type="warning">下线</el-button>
-                    <el-button text type="danger">删除</el-button>
+                    <el-button @click="handlePublish(scope.row)" v-if="scope.row.status===0||scope.row.status===2" text type="success">发布</el-button>
+                    <el-button @click="handleUnpublish(scope.row)" v-else text type="warning">下线</el-button>
+                    <el-button @click="handleDelete(scope.row)" text type="danger">删除</el-button>
                 </template>
             </el-table-column>
 
