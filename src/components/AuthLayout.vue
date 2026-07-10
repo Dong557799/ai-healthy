@@ -26,7 +26,7 @@ const iconUrl=new URL('@/assets/images/robot-fill.png', import.meta.url).href
         justify-content: center;
         align-items: center;
         flex: 1;
-        background: linear-gradient(90deg, rgb(74, 156, 140) 0%, rgb(61, 138, 122) 100%) rgba(74, 156, 140, 0.95);
+        background: linear-gradient(90deg, rgb(179, 174, 137) 0%, rgb(203, 127, 41) 100%) rgba(159, 101, 30, 0.95);
         height: 100vh;
         .content {
             display: flex;
