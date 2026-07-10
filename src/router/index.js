@@ -7,6 +7,8 @@ import emotional from '@/views/emotional.vue'
 import AuthLayout from '@/components/AuthLayout.vue'
 import Login from '@/views/login.vue'
 import register from '@/views/register.vue'
+import FrontendLayout from '@/components/FrontendLayout.vue'
+
 //路由配置
 const backendRoutes = [
     {
@@ -73,10 +75,33 @@ const backendRoutes = [
         ]
     }
 ]
-
+const frontendRoutes=[
+    {
+        path:'/',
+        component:FrontendLayout,
+        children:[
+            {
+                path:'/',
+                component:()=>import('@/views/home.vue')
+            },
+            {
+                path:'/consultation',
+                component:()=>import('@/views/consultation.vue')
+            },
+            {
+                path:'/emotion-diary',
+                component:()=>import('@/views/emotionDiary.vue')
+            },
+            {
+                path:'/knowledge',
+                component:()=>import('@/views/frontendknoeledge.vue')
+            }
+        ]
+    }
+]
 const router = createRouter({
     history: createWebHistory(),
-    routes: backendRoutes
+    routes: [...backendRoutes,...frontendRoutes]
 })
 //路由前置守卫
 router.beforeEach((to,from,next)=>{
