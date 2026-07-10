@@ -1,6 +1,7 @@
 <script setup>
 import { getAnalytiicsOverview } from "@/api/admin"
 import { ref, onMounted } from 'vue'
+import * as echarts from 'echarts'
 //统计图片引入
 const iconUrl1=new URL('@/assets/images/users.png',import.meta.url).href
 const iconUrl2=new URL('@/assets/images/like.png',import.meta.url).href
@@ -9,10 +10,121 @@ const iconUrl4=new URL('@/assets/images/smile.png',import.meta.url).href
 
 const aiData = ref({})
 
+//情绪趋势
+let emotionChart=null
+const emotionChartRef=ref(null)
+
+//初始化图表
+const initCharts=()=>{
+    initEmotionChart()
+}
+const initEmotionChart=()=>{
+    if(!emotionChartRef.value){
+        return
+    }
+    if(emotionChart){
+        emotionChart.dispose()
+    }
+    //初始化图表
+    emotionChart=echarts.init(emotionChartRef.value)
+    //获取数据
+    const TrendData=aiData.value.emotionTrend
+    //配置
+    const option ={
+        title:{
+            text:'情绪趋势分析',
+            textStyle:{
+                color:'#2d3436',
+                fontSize:16,
+                fontWeight:'600'
+            },
+            left:'center',
+            top:'10'
+        },
+        tooltip:{
+            trigger:'axis',
+            borderColor:'orange',
+            borderWidth:1,
+            textStyle:{
+                color:'#2d3436'
+            }
+        },
+        legend:{
+            data:['平均情绪评分','记录数量'],
+            top:40
+        },
+        xAxis:{
+            type:'category',
+            data:TrendData.map(item=>item.date),
+            axisLine:{
+                lineStyle:{
+                    color:'#2d3436'
+                }
+            }
+        },
+        yAxis:[{
+            type:'value',
+            name:'情绪评分',
+            position:'left',
+            axisLine:{
+                lineStyle:{
+                    color:'#2d3436'
+                }
+            }
+        },{
+            type:'value',
+            name:'记录数量',
+            position:'right',
+            axisLine:{
+                lineStyle:{
+                    color:'#2d3436'
+                }
+            }
+        }],
+        series:[{
+            name:'平均情绪评分',
+            type:'line',//折线图
+            data:TrendData.map(item=>item.avgMoodScore),
+            smooth:true,
+            lineStyle:{
+                width:3,
+                color:'#2d3436'
+            },
+            itemStyle:{
+                color:'#2d3436'
+            }
+        },{
+            name:'记录数量',
+            type:'line',//折线图
+            data:TrendData.map(item=>item.recordCount),
+            smooth:true,
+            lineStyle:{
+                width:3,
+                color:'#eeb5a3'
+            },
+            itemStyle:{
+                color:'#eeb5a3'
+            }
+        }],
+        //控制容器样式
+        grid:{
+            top:'80',
+            bottom:'3%',
+            left:'3%',
+            right:'4%'
+        }
+
+    }
+    //设置图表
+    emotionChart.setOption(option)
+}
+
+
 onMounted(() => {
     getAnalytiicsOverview().then(res => {
         console.log(res)
         aiData.value = res
+        initCharts()
     })
 })
 </script>
@@ -75,6 +187,21 @@ onMounted(() => {
                     </div>
                 </el-card>
             </el-col>
+        </el-row>
+        <el-row style="margin-top:20px;" :gutter="20">
+            <el-col :span="12">
+                <el-card style="width: 100%;">
+                    <template #header>
+                        <div class="card-header">
+                            情绪趋势分析
+                        </div>
+                    </template>
+                    <div class="chart-content">
+                        <div ref="emotionChartRef" style="width:100%; height:300px;"></div>
+                    </div>
+                </el-card>
+            </el-col>
+            <el-col :span="12"></el-col>
         </el-row>
     </div>
 </template>
