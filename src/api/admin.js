@@ -53,3 +53,6 @@ export function deleteEmotional(id){
 export function getAnalytiicsOverview(){
     return service.get('/data-analytics/overview')
 }
+export function lgout(){
+    return service.post('/user/logout')
+}
