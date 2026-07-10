@@ -50,3 +50,6 @@ export function getEmotionalPage(params){
 export function deleteEmotional(id){
     return service.delete(`/emotion-diary/admin/${id}`)
 }
+export function getAnalytiicsOverview(){
+    return service.get('/data-analytics/overview')
+}
