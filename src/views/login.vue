@@ -25,7 +25,7 @@ const submitForm=async(formEl)=>{
     await formEl.validate((valid,fields)=>{
         if(valid){
             console.log(formData,'formData')
-            login(formData).then(({ data })=>{
+            login(formData).then(data =>{
                 if(!data.token){
                     return console.error('登录失败')
                 }
@@ -36,7 +36,7 @@ const submitForm=async(formEl)=>{
                 if(data.userInfo.userType===2){
                     router.push('/back/dashboard')
                 }else{
-                    
+                    router.push('/')
                 }
             })
         }

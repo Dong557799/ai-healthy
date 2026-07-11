@@ -1,8 +1,20 @@
 <script setup>
 import { ref } from 'vue'
 import { onMounted } from 'vue'
+import { lgout } from '@/api/admin'
+import { useRouter } from 'vue-router'
+const router = useRouter()
+
+
 const iconUrl = new URL('/src/assets/images/豆包.png', import.meta.url).href
 const isLogin = ref(false)
+const handleLogout=()=>{
+    lgout().then(()=>{
+        localStorage.removeItem('token')
+        localStorage.removeItem('userInfo')
+        router.push('/auth/login')
+    })
+}
 onMounted(()=>{
     isLogin.value = localStorage.getItem('token') !== null
 })
@@ -21,7 +33,7 @@ onMounted(()=>{
                 <router-link class="nav-link" to="/consultation" v-if="isLogin">AI咨询</router-link>
                 <router-link class="nav-link" to="/emotion-diary" v-if="isLogin">情绪日志</router-link>
                 <router-link class="nav-link" to="/knowledge">知识库</router-link>
-                <el-button class="logout-btn" v-if="isLogin">退出登录</el-button>
+                <el-button class="logout-btn" v-if="isLogin" @click="handleLogout">退出登录</el-button>
                 <template v-else>
                     <router-link to="/auth/login" class="nav-link">登录</router-link>
                     <router-link to="/auth/register" class="nav-link">
