@@ -25,7 +25,7 @@ const submitForm=async(formEl)=>{
     await formEl.validate((valid,fields)=>{
         if(valid){
             console.log(formData,'formData')
-            login(formData).then(data=>{
+            login(formData).then(({ data })=>{
                 if(!data.token){
                     return console.error('登录失败')
                 }
@@ -72,13 +72,13 @@ const submitForm=async(formEl)=>{
                 <el-form-item label="密码" prop="password">
                     <el-input v-model="formData.password" size="large" placeholder="请输入密码" type="password" show-password />
                 </el-form-item>
-                <el-button class="btn" size="large" type="primary" @click="submitForm(ruleFormRef)">
+                <el-button class="btn" size="large" type="warning" @click="submitForm(ruleFormRef)">
                     登录
                 </el-button>
                 
             </el-form>
             <div class="footer">
-                <p>还没有账户?<router-link style="color:cornflowerblue;" to="auth/register">去注册</router-link></p>
+                <p>还没有账户?<router-link style="color:cornflowerblue;" to="/auth/register">去注册</router-link></p>
                 
             </div>
         </div>

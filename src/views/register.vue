@@ -1,6 +1,9 @@
 <script setup>
 import { ref, reactive } from 'vue'
-const formData = ref({
+import { register } from '@/api/frontend'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+const formData = reactive({
 
     "username": "",
     "email": "",
@@ -26,11 +29,20 @@ const rules = reactive({
     ],
 })
 //表单提交
+const router=useRouter()
 const submitFormRef = ref(null)
 const submitForm = async (formEl) => {
     if (!formEl) return
     formEl.validate(async (valid) => {
-
+        register(formData).then((data)=>{
+            if(data.code==="BUSINESS_ERROR"){
+                ElMessage.error(data.msg)
+                
+            }else{
+                ElMessage.success('注册成功')
+                router.push('/auth/login')
+            }
+        })
     })
 
 }
