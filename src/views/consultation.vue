@@ -1,11 +1,14 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { startSession, getSessionList, deleteSession,getSessionDetail } from '@/api/frontend'
+import { startSession, getSessionList, deleteSession, getSessionDetail } from '@/api/frontend'
 import { ElMessage } from 'element-plus'
+import MarkdownRenderer from '@/components/MarkdownRenderer.vue'
+import {fetchEventSource} from '@microsoft/fetch-event-source'
+
 
 const iconUrl = new URL('/src/assets/images/robot-fill.png', import.meta.url).href
 const iconUrl1 = new URL('/src/assets/images/like.png', import.meta.url).href
-const iconUrl2=new URL('/src/assets/images/users.png', import.meta.url).href
+const iconUrl2 = new URL('/src/assets/images/users.png', import.meta.url).href
 //新建会话
 const createNewFrontendSession = () => {
     //创建新的会话对象
@@ -24,7 +27,7 @@ const sessionList = ref([])
 //定义用户输入消息
 const userMessage = ref('')
 //定义对话消息
-const message = ref([])
+const messages = ref([])
 //定义AI助手是否正在输入
 const isAiTyping = ref(false)
 
@@ -33,6 +36,7 @@ const isAiTyping = ref(false)
 const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
         e.preventDefault()
+        sendMessage()
     }
 }
 
@@ -49,6 +53,15 @@ const sendMessage = () => {
     //如果没有会话，需要创建一个新的会话记录
     if (currentSession.value.status === 'TEMP') {
         startNewSession(message)
+    }else{
+        //继续现有会话
+        messages.value.push({
+            id:Date.now(),
+            senderType:1,
+            content:message,
+            createAt:new Date().toISOString()
+        })
+        startAIResponse(currentSession.value.sessionId,message)
     }
 }
 
@@ -82,8 +95,95 @@ const startNewSession = (message) => {
         }
         //更新会话列表
         getSessionPage()
+        //添加初始化消息
+        messages.value.push({
+            id:Date.now(),
+            senderType:1,
+            content:message,
+            createAt:new Date().toISOString()
+        })
+
+        //开始流式对话
+        startAIResponse(currentSession.value.sessionId,message)
+
     })
 }
+const startAIResponse = (sessionId,userMessage) => {
+    //防止重复发生
+    if(isAiTyping.value){
+        ElMessage.error('AI助手正在输入中，请稍后再发送')
+        return
+    }
+    isAiTyping.value = true
+    const aiMessage={
+        id:`ai_${Date.now()}_${Math.random().toString(36).substring(2,9)}`,
+        senderType:2,
+        content:'',
+        createAt:new Date().toISOString()
+    }
+    messages.value.push(aiMessage)
+
+    //调用流式接口
+    const ctrl=new AbortController()//终止fetch请求
+    fetchEventSource('/api/psychological-chat/stream',{
+        method:'POST',
+        headers:{
+            'Content-Type':'application/json',
+            'token':localStorage.getItem('token'),
+            'Accept': 'text/event-stream'
+        },
+        body:JSON.stringify({
+            sessionId,
+            userMessage
+        }),
+        signal:ctrl.signal,
+        onopen:(response)=>{
+            if(response.headers.get('Content-Type')!=='text/event-stream'){
+                ElMessage.error('服务器返回流式数据失败')
+            }
+        },
+        
+        onmessage:(event)=>{
+            const row=event.data.trim()
+            if(!row)return
+            const eventName=event.event
+            //当前会话AI消息
+            const aiMessage=messages.value[messages.value.length-1]
+
+            if(eventName==='done'){
+                isAiTyping.value = false
+                ctrl.abort()
+                return
+            }
+            const payload=JSON.parse(row)
+            const ok=String(payload.code==='200')
+            if(ok && payload.data &&payload.data.content){
+                aiMessage.content+=payload.data.content
+            }else if(!ok){
+                //错误回复显示
+                handleError(payload.message || 'AI回复失败')
+
+            }
+        },
+        onerror:(err)=>{
+            handleError(err || 'AI回复失败')
+            throw err
+        },
+        onclose:()=>{
+            //情绪分析
+        }
+    })
+}
+//错误回复显示
+const handleError=(error)=>{
+    const aiMessage=messages.value[messages.value.length-1]
+    if(aiMessage){
+        aiMessage.content='AI回复失败，请重试'
+    }
+    isAiTyping.value=false
+    ElMessage.error('AI回复失败，请重试')
+}
+
 
 const getSessionPage = () => {
     getSessionList({
@@ -93,12 +193,18 @@ const getSessionPage = () => {
         sessionList.value = res.records
     })
 }
-
+//获取会话数据
 const handleSessionCLick = (session) => {
     currentSession.value = session
     getSessionDetail(session.id).then(res => {
-        message.value=res
+        messages.value = res
     })
+    const sessionData = {
+        sessionId: "session_"+session.id,
+        status: 'ACTIVE',
+        sessionTitle: session.sessionTitle,
+    }
+    currentSession.value=sessionData
 }
 
 const handleDeleteSession = (sessionId) => {
@@ -110,8 +216,8 @@ const handleDeleteSession = (sessionId) => {
 }
 
 //简单的换行逻辑
-const formatMessageContent=(content)=>{
-    return content.replace(/\n/g,'<br>')
+const formatMessageContent = (content) => {
+    return content.replace(/\n/g, '<br>')
 }
 
 onMounted(() => {
@@ -199,7 +305,7 @@ onMounted(() => {
             <!-- 聊天消息 -->
             <div class="chat-messages">
 
-                <div v-if="message.length === 0" class="message-item ai-message">
+                <div v-if="messages.length === 0" class="message-item ai-message">
                     <div class="message-avatar">
                         <el-image :src="iconUrl" style="width:30px;height:30px;"></el-image>
                     </div>
@@ -211,40 +317,48 @@ onMounted(() => {
                     </div>
                 </div>
                 <!-- 消息列表 -->
-                 <div v-for="msg in message" :key="msg.id" class="message-item" :class="msg.senderType===1?'user-message':'ai-message'">
+                <div v-for="msg in messages" :key="msg.id" class="message-item"
+                    :class="msg.senderType === 1 ? 'user-message' : 'ai-message'">
                     <div class="message-avatar">
-                        <el-image v-if="msg.senderType===1" :src="iconUrl2" style="width:18px;height:18px"></el-image>
-                        <el-image v-if="msg.senderType===2" :src="iconUrl" style="width:18px;height:18px"></el-image>
+                        <el-image v-if="msg.senderType === 1" :src="iconUrl2" style="width:18px;height:18px"></el-image>
+                        <el-image v-if="msg.senderType === 2" :src="iconUrl" style="width:18px;height:18px"></el-image>
                     </div>
                     <div class="message-content">
                         <div class="message-bubble">
                             <!-- AI正在思考 -->
-                            <div class="typing-indicator" v-if="msg.senderType===2&& isAiTyping && !msg.content">
+                            <div class="typing-indicator" v-if="msg.senderType === 2 && isAiTyping && !msg.content">
                                 <div class="typing-dot"></div>
                                 <div class="typing-dot"></div>
                                 <div class="typing-dot"></div>
                             </div>
                             <!-- AI错误提示 -->
-                             <div v-else-if="msg.isError" class="error-message">
+                            <div v-else-if="msg.isError" class="error-message">
                                 <p>{{ msg.content }}</p>
-                             </div>
-                             <!-- AI正常返回 -->
-                              <MarkdownRenderer v-else-if="msg.senderType===2&& !msg.isError" :content="msg.content" :is-ai-message="true"/>
-                              <p v-else-if="msg.content" v-html="formatMessageContent(msg.content)"></p>
+                            </div>
+                            <!-- AI正常返回 -->
+                            <MarkdownRenderer v-else-if="msg.senderType === 2 && !msg.isError" :content="msg.content"
+                                :is-ai-message="true" />
+                            <p v-else-if="msg.content" v-html="formatMessageContent(msg.content)"></p>
                         </div>
                         <div class="message-time">
-                            {{ msg.senderType===2 && isAiTyping ?'正在输入...' : msg.createdAt }}
+                            {{ msg.senderType === 2 && isAiTyping ? '正在输入...' : msg.createdAt }}
                         </div>
                     </div>
-                 </div>
+                </div>
             </div>
             <!-- 消息传输区域 -->
             <div class="chat-input">
                 <div class="input-container">
                     <el-input v-model="userMessage" placeholder="请输入您想要分享的内容..." clearable type="textarea" :rows="3"
-                        :disabled="isAiTyping" @keydown="handleKeyDown" class="message-input"></el-input>
+                        :disabled="isAiTyping" @keydown="handleKeyDown" class="message-input">
+                        <div class="input-footer">
+                            <span>按Enter发送，Shift+Enter换行</span>
+                            <span>{{ userMessage.length }}/500</span>
+                        </div>
+                    </el-input>
                 </div>
-                <el-button type="primary" class="send-btn" @click="sendMessage">
+                <el-button :disabled="!userMessage.trim() || userMessage.length > 500" type="primary" class="send-btn"
+                    @click="sendMessage">
                     <el-icon>
                         <Promotion />
                     </el-icon>
