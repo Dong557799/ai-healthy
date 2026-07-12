@@ -1,11 +1,11 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { startSession, getSessionList } from '@/api/frontend'
+import { startSession, getSessionList, deleteSession,getSessionDetail } from '@/api/frontend'
 import { ElMessage } from 'element-plus'
 
 const iconUrl = new URL('/src/assets/images/robot-fill.png', import.meta.url).href
 const iconUrl1 = new URL('/src/assets/images/like.png', import.meta.url).href
-
+const iconUrl2=new URL('/src/assets/images/users.png', import.meta.url).href
 //新建会话
 const createNewFrontendSession = () => {
     //创建新的会话对象
@@ -21,13 +21,18 @@ const createNewFrontendSession = () => {
 const currentSession = ref(null)
 const sessionList = ref([])
 
-
+//定义用户输入消息
 const userMessage = ref('')
+//定义对话消息
 const message = ref([])
+//定义AI助手是否正在输入
 const isAiTyping = ref(false)
+
+
+//处理键盘事件
 const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
-
+        e.preventDefault()
     }
 }
 
@@ -89,12 +94,24 @@ const getSessionPage = () => {
     })
 }
 
-const handleSessionCLick = () => {
-
+const handleSessionCLick = (session) => {
+    currentSession.value = session
+    getSessionDetail(session.id).then(res => {
+        message.value=res
+    })
 }
 
-const deleteSession = () => {
+const handleDeleteSession = (sessionId) => {
+    deleteSession(sessionId).then(res => {
+        ElMessage.success('删除成功')
+        getSessionPage()
 
+    })
+}
+
+//简单的换行逻辑
+const formatMessageContent=(content)=>{
+    return content.replace(/\n/g,'<br>')
 }
 
 onMounted(() => {
@@ -149,7 +166,7 @@ onMounted(() => {
                                 </div>
                             </div>
                             <div class="session-actions">
-                                <el-button text type="danger" size="mini" @click="deleteSession(session.id)">
+                                <el-button text type="danger" size="mini" @click="handleDeleteSession(session.id)">
                                     <el-icon>
                                         <Delete />
                                     </el-icon>
@@ -193,6 +210,33 @@ onMounted(() => {
                         <div class="message-time">刚刚</div>
                     </div>
                 </div>
+                <!-- 消息列表 -->
+                 <div v-for="msg in message" :key="msg.id" class="message-item" :class="msg.senderType===1?'user-message':'ai-message'">
+                    <div class="message-avatar">
+                        <el-image v-if="msg.senderType===1" :src="iconUrl2" style="width:18px;height:18px"></el-image>
+                        <el-image v-if="msg.senderType===2" :src="iconUrl" style="width:18px;height:18px"></el-image>
+                    </div>
+                    <div class="message-content">
+                        <div class="message-bubble">
+                            <!-- AI正在思考 -->
+                            <div class="typing-indicator" v-if="msg.senderType===2&& isAiTyping && !msg.content">
+                                <div class="typing-dot"></div>
+                                <div class="typing-dot"></div>
+                                <div class="typing-dot"></div>
+                            </div>
+                            <!-- AI错误提示 -->
+                             <div v-else-if="msg.isError" class="error-message">
+                                <p>{{ msg.content }}</p>
+                             </div>
+                             <!-- AI正常返回 -->
+                              <MarkdownRenderer v-else-if="msg.senderType===2&& !msg.isError" :content="msg.content" :is-ai-message="true"/>
+                              <p v-else-if="msg.content" v-html="formatMessageContent(msg.content)"></p>
+                        </div>
+                        <div class="message-time">
+                            {{ msg.senderType===2 && isAiTyping ?'正在输入...' : msg.createdAt }}
+                        </div>
+                    </div>
+                 </div>
             </div>
             <!-- 消息传输区域 -->
             <div class="chat-input">

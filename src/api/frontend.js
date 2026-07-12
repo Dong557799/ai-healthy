@@ -8,3 +8,9 @@ export const startSession=(data)=>{
 export function getSessionList(params){
     return service.get('/psychological-chat/sessions',{params})
 }
+export function deleteSession(sessionId){
+    return service.delete(`/psychological-chat/sessions/${sessionId}`)
+}
+export function getSessionDetail(sessionId){
+    return service.get(`/psychological-chat/sessions/${sessionId}/messages`)
+}
