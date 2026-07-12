@@ -5,3 +5,6 @@ export function register(data){
 export const startSession=(data)=>{
     return service.post('/psychological-chat/session/start',data)
 }
+export function getSessionList(params){
+    return service.get('/psychological-chat/sessions',{params})
+}
