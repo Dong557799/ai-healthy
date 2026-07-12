@@ -1,11 +1,86 @@
 <script setup>
-import { ref } from 'vue'
+import { ref,onMounted } from 'vue'
+import { startSession } from '@/api/frontend'
+import { ElMessage } from 'element-plus'
+
 const iconUrl=new URL('/src/assets/images/robot-fill.png', import.meta.url).href
 const iconUrl1=new URL('/src/assets/images/like.png', import.meta.url).href
-const createNewFrontendSession=()=>{
 
-}
+//新建会话
+const createNewFrontendSession=()=>{
+    //创建新的会话对象
+    const newSession={
+        sessionId:`temp_${Date.now()}`,//会话标识
+        status:'TEMP',//会话状态
+        sessionTitle:'新会话',//会话标题
+    }
+    currentSession.value=newSession
+
+} 
+//定义当前会话对象
+const currentSession=ref(null)
+
+
+
+const userMessage=ref('')
 const message=ref([])
+const isAiTyping=ref(false)
+const handleKeyDown=(e)=>{
+    if(e.key==='Enter'){
+        
+    }
+}
+
+//用户发送消息
+const sendMessage=()=>{
+    if(!userMessage.value.trim())return
+    if(isAiTyping.value){
+        ElMessage.error('请稍后再发送')
+        return
+    }
+    const message=userMessage.value.trim()
+    userMessage.value=''
+
+    //如果没有会话，需要创建一个新的会话记录
+    if(currentSession.value.status==='TEMP'){
+        startNewSession(message)
+    }
+}
+
+const startNewSession=(message)=>{
+    //构建会话参数
+    const sessionParams={
+        initialMessage:message,
+        
+    }
+    if(currentSession.value.sessionTitle==='新会话'){
+        sessionParams.sessionTitle=`宁都AI助手 - ${new Date().toLocaleString()}`
+    }else{
+        //历史会话记录
+        sessionParams.sessionTitle=currentSession.value.sessionTitle
+    }
+    //调用后端接口
+    startSession(sessionParams).then(res=>{
+        //将后端数据转为前端
+        const sessionData={
+            sessionId:res.sessionId,
+            status:res.status,
+            sessionTitle:sessionParams.sessionTitle,
+        }
+        //判断会话类型进行更新
+        if(currentSession.value && currentSession.value.status==='TEMP'){
+            //临时转为正式
+            Object.assign(currentSession.value,sessionData)
+
+        }else{
+            currentSession.value=sessionData
+        }
+    })
+}
+
+onMounted(()=>{
+    createNewFrontendSession()
+})
 </script>
 <template>
     <div class="consultation-container">
@@ -56,6 +131,25 @@ const message=ref([])
                     </div>
                 </div>
             </div>
+            <!-- 消息传输区域 -->
+             <div class="chat-input">
+                <div class="input-container">
+                    <el-input 
+                    v-model="userMessage" 
+                    placeholder="请输入您想要分享的内容..." 
+                    clearable type="textarea" 
+                    :rows="3" 
+                    :disabled="isAiTyping" 
+                    @keydown="handleKeyDown" 
+                    class="message-input"
+                    ></el-input>
+                </div>
+                <el-button type="primary" class="send-btn" @click="sendMessage">
+                    <el-icon>
+                        <Promotion />
+                    </el-icon>
+                </el-button>
+             </div>
         </div>
     </div>
 </template>
