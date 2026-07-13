@@ -17,3 +17,6 @@ export function getSessionDetail(sessionId){
 export function getSessionEmotion(sessionId){
     return service.get(`/psychological-chat/session/${sessionId}/emotion`)
 }
+export function addEmotionDiary(data){
+    return service.post('/emotion-diary',data)
+}
