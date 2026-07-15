@@ -1,3 +1,10 @@
-# ai-healthy
-vue3+vite+element-plus+pinia+vue-router+echarts+axios+scss+wangEditor+SSE
->>>>>>> 4af32a0aceae729b4139b80e028e088039a55faf
+AI心理健康助手前端功能的实现
+采用：vue3+vite+element-plus+pinia+vue-router+echarts+axios+scss+wangEditor+SSE
+实现用户端与管理端两方面的功能：
+  在用户端实现：
+        首页展示页面的实现
+        AI咨询页面的实现：通过流式接口完成与AI之间的情感对话，以及会话历史，今日情绪的展示
+        情绪日志页面的实现：以日记的方式通过今日情绪评分，主要情绪及详细记录（包括压力指数，睡眠质量，情绪触发因素）来完成今日情绪日志
+        知识库页面的实现：可选择相关心理书籍并点击书籍今日详情页面来完成心理书籍方面阅读
+        
+
